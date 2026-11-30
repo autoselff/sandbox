@@ -17,7 +17,8 @@ typedef enum {
     CELL_EMPTY,
     CELL_SAND,
     CELL_WATER,
-    CELL_STONE
+    CELL_STONE,
+    CELL_OIL
 } cell_type;
 
 typedef struct {
@@ -70,6 +71,7 @@ static void handle_input(simulation_state* state) {
     if (IsKeyPressed(KEY_ONE)) state->selected_type = CELL_SAND;
     if (IsKeyPressed(KEY_TWO)) state->selected_type = CELL_WATER;
     if (IsKeyPressed(KEY_THREE)) state->selected_type = CELL_STONE;
+    if (IsKeyPressed(KEY_FOUR)) state->selected_type = CELL_OIL;
     if (IsKeyPressed(KEY_ZERO)) state->selected_type = CELL_EMPTY;
 }
 
@@ -85,9 +87,10 @@ static void update_physics(simulation_state* state) {
                             state->grid[x][y + 1] = CELL_SAND;
                             state->grid[x][y] = CELL_EMPTY;
                         }
-                        else if (state->grid[x][y + 1] == CELL_WATER) {
+                        else if (state->grid[x][y + 1] == CELL_WATER || state->grid[x][y + 1] == CELL_OIL) {
+                            cell_type below = state->grid[x][y + 1];
                             state->grid[x][y + 1] = CELL_SAND;
-                            state->grid[x][y] = CELL_WATER;
+                            state->grid[x][y] = below;
                         }
                         else if (state->grid[x][y + 1] != CELL_STONE) {
                             int left = (x - 1 >= 0) && (state->grid[x - 1][y + 1] == CELL_EMPTY);
@@ -112,6 +115,11 @@ static void update_physics(simulation_state* state) {
                     if (y + 1 < GRID_HEIGHT && state->grid[x][y + 1] == CELL_EMPTY) {
                         state->grid[x][y + 1] = CELL_WATER;
                         state->grid[x][y] = CELL_EMPTY;
+                    }
+                    else if (y + 1 < GRID_HEIGHT && state->grid[x][y + 1] == CELL_OIL) {
+                        /* woda jest ciezsza od oleju - tonie, a olej unosi sie nad nia */
+                        state->grid[x][y + 1] = CELL_WATER;
+                        state->grid[x][y] = CELL_OIL;
                     }
                     else {
                         int left = (x - 1 >= 0) && (y + 1 < GRID_HEIGHT) && (state->grid[x - 1][y + 1] == CELL_EMPTY);
@@ -143,6 +151,47 @@ static void update_physics(simulation_state* state) {
                             }
                             else if (right_h) {
                                 state->grid[x + 1][y] = CELL_WATER;
+                                state->grid[x][y] = CELL_EMPTY;
+                            }
+                        }
+                    }
+                }
+                if (state->grid[x][y] == CELL_OIL) {
+                    /* olej porusza sie jak ciecz, ale tylko do pustych komorek - nie wchodzi do wody */
+                    if (y + 1 < GRID_HEIGHT && state->grid[x][y + 1] == CELL_EMPTY) {
+                        state->grid[x][y + 1] = CELL_OIL;
+                        state->grid[x][y] = CELL_EMPTY;
+                    }
+                    else {
+                        int left = (x - 1 >= 0) && (y + 1 < GRID_HEIGHT) && (state->grid[x - 1][y + 1] == CELL_EMPTY);
+                        int right = (x + 1 < GRID_WIDTH) && (y + 1 < GRID_HEIGHT) && (state->grid[x + 1][y + 1] == CELL_EMPTY);
+                        if (left && right) {
+                            int direction = GetRandomValue(0, 1) == 0 ? -1 : 1;
+                            state->grid[x + direction][y + 1] = CELL_OIL;
+                            state->grid[x][y] = CELL_EMPTY;
+                        }
+                        else if (left) {
+                            state->grid[x - 1][y + 1] = CELL_OIL;
+                            state->grid[x][y] = CELL_EMPTY;
+                        }
+                        else if (right) {
+                            state->grid[x + 1][y + 1] = CELL_OIL;
+                            state->grid[x][y] = CELL_EMPTY;
+                        }
+                        else {
+                            int left_h = (x - 1 >= 0) && (state->grid[x - 1][y] == CELL_EMPTY);
+                            int right_h = (x + 1 < GRID_WIDTH) && (state->grid[x + 1][y] == CELL_EMPTY);
+                            if (left_h && right_h) {
+                                int direction = GetRandomValue(0, 1) == 0 ? -1 : 1;
+                                state->grid[x + direction][y] = CELL_OIL;
+                                state->grid[x][y] = CELL_EMPTY;
+                            }
+                            else if (left_h) {
+                                state->grid[x - 1][y] = CELL_OIL;
+                                state->grid[x][y] = CELL_EMPTY;
+                            }
+                            else if (right_h) {
+                                state->grid[x + 1][y] = CELL_OIL;
                                 state->grid[x][y] = CELL_EMPTY;
                             }
                         }
@@ -188,6 +237,8 @@ static Color get_cell_color(cell_type type) {
             return BLUE;
         case CELL_STONE:
             return GRAY;
+        case CELL_OIL:
+            return (Color){ 200, 170, 40, 255 };
         default:
             return BLANK;
     }
