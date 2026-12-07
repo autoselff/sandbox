@@ -117,7 +117,6 @@ static void update_physics(simulation_state* state) {
                         state->grid[x][y] = CELL_EMPTY;
                     }
                     else if (y + 1 < GRID_HEIGHT && state->grid[x][y + 1] == CELL_OIL) {
-                        /* woda jest ciezsza od oleju - tonie, a olej unosi sie nad nia */
                         state->grid[x][y + 1] = CELL_WATER;
                         state->grid[x][y] = CELL_OIL;
                     }
@@ -157,7 +156,6 @@ static void update_physics(simulation_state* state) {
                     }
                 }
                 if (state->grid[x][y] == CELL_OIL) {
-                    /* olej porusza sie jak ciecz, ale tylko do pustych komorek - nie wchodzi do wody */
                     if (y + 1 < GRID_HEIGHT && state->grid[x][y + 1] == CELL_EMPTY) {
                         state->grid[x][y + 1] = CELL_OIL;
                         state->grid[x][y] = CELL_EMPTY;
